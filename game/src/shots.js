@@ -1,9 +1,10 @@
 // The screenshot scenes behind ?shot=start|play|end|escape. Each one plays the real rules
 // forward from a fresh world for a fixed number of steps, steered by a simple autopilot (jump
-// an obstacle ahead, slide under a knife, sprint when the farmer closes in), so the frame is
-// what a short game really looks like and the same seed always gives the same frame. The end
-// scene's pilot looks only a moment ahead, so it is caught out once things speed up, as a
-// hurried player is; the escape scene starts 60m short of the forest and runs home.
+// an obstacle ahead — flapping for a second jump when the first falls short — slide under a
+// knife, sprint when the farmer closes in), so the frame is what a short game really looks
+// like and the same seed always gives the same frame. The end scene's pilot looks only a
+// moment ahead, so it is caught out once things speed up, as a hurried player is; the
+// escape scene starts 60m short of the forest and runs home.
 import { ESCAPE_DISTANCE, FIELD, PLAYER, STEP } from './config.js';
 import { EVENT_ESCAPED, EVENT_OVER, KIND_KNIFE } from './world.js';
 import { SCREEN_OVER, SCREEN_PLAY, SCREEN_TITLE } from './render.js';
@@ -15,8 +16,7 @@ const ESCAPE_LIMIT_SECONDS = 120;
 const HORIZON_PLAY = 0.6;
 const HORIZON_END = 0.22;
 /** Jump this late: the pass over an obstacle must fit inside the jump's high arc. */
-const JUMP_TIME = 0.38;
-const SAMPLE = 1 / 30;
+const JUMP_TIME = 0.32;
 
 /** The nearest obstacle ahead of the turkey, if any. */
 function nextObstacle(state) {
@@ -39,8 +39,10 @@ function autopilot(state, horizon) {
   if (!o || timeTo > horizon) return decision;
   if (o.kind === KIND_KNIFE) {
     if (p.onGround && timeTo <= 0.6) decision.slide = true;
-  } else if (p.onGround && timeTo <= JUMP_TIME) {
-    decision.jump = true;
+  } else if (timeTo <= JUMP_TIME) {
+    if (p.onGround) decision.jump = true;
+    // Mid-air and still short: flap for the second jump.
+    else if (p.jumps < 2 && timeTo <= 0.24) decision.jump = true;
   }
   return decision;
 }

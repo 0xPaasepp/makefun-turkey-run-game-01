@@ -1,6 +1,7 @@
 // Keyboard and pointer input. Held keys steer (Left/Right slow or boost the run, Down slides);
 // one-shot presses (jump, start/restart, pause) are queued as bit flags and taken once by the
 // loop, so a press between two frames is never lost and never counted twice.
+// Touch: tap = jump, swipe down = slide, swipe up = jump.
 export const ACTION_CONFIRM = 1;
 export const ACTION_PAUSE = 2;
 export const ACTION_JUMP = 4;
@@ -19,6 +20,8 @@ export function createInput(target) {
   let right = false;
   let down = false;
   let actions = 0;
+  let touchStart = null;
+  let touchSliding = false;
 
   window.addEventListener('keydown', (event) => {
     if (LEFT.has(event.code)) left = true;
@@ -49,10 +52,29 @@ export function createInput(target) {
     right = false;
     down = false;
   });
-  target.addEventListener('pointerdown', () => {
+  target.addEventListener('pointerdown', (event) => {
+    touchStart = { x: event.clientX, y: event.clientY, t: performance.now() };
+    touchSliding = false;
     actions |= ACTION_JUMP;
     actions |= ACTION_CONFIRM;
   });
+  target.addEventListener('pointermove', (event) => {
+    if (!touchStart) return;
+    const dy = event.clientY - touchStart.y;
+    if (dy > 40 && !touchSliding) {
+      touchSliding = true;
+      down = true;
+    }
+  });
+  const endTouch = () => {
+    touchStart = null;
+    if (touchSliding) {
+      touchSliding = false;
+      down = false;
+    }
+  };
+  target.addEventListener('pointerup', endTouch);
+  target.addEventListener('pointercancel', endTouch);
 
   return {
     /** -1 for left, 1 for right, 0 for neither or both. */

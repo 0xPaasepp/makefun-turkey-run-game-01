@@ -6,7 +6,7 @@
 // instead of running the loop, paints it twice and sets window.__shotReady for a screenshot.
 import { BEST_KEY, LIVES, STEP } from './config.js';
 import { createRandom } from './random.js';
-import { createWorld, EVENT_CORN, EVENT_ESCAPED, EVENT_FEATHER, EVENT_HIT, EVENT_OVER } from './world.js';
+import { createWorld, EVENT_CORN, EVENT_ESCAPED, EVENT_FEATHER, EVENT_HIT, EVENT_OVER, EVENT_POWERUP } from './world.js';
 import { ACTION_CONFIRM, ACTION_JUMP, ACTION_MUTE, ACTION_PAUSE, createInput } from './input.js';
 import { createRenderer, SCREEN_OVER, SCREEN_PAUSED, SCREEN_PLAY, SCREEN_TITLE } from './render.js';
 import { createAudio } from './audio.js';
@@ -120,13 +120,16 @@ function runGame() {
     }
     if (events & EVENT_CORN) audio.corn();
     if (events & EVENT_FEATHER) audio.feather();
+    if (events & EVENT_POWERUP) audio.feather();
     if (events & EVENT_ESCAPED) endGame();
     else if (events & EVENT_OVER) endGame();
   }
 
   function frame(now) {
     requestAnimationFrame(frame);
-    accumulator += Math.min((now - last) / 1000, MAX_FRAME);
+    // Slow motion briefly after a hit: time dilates, then eases back.
+    const timeScale = world.state.slowmo > 0 ? 0.45 : 1;
+    accumulator += Math.min((now - last) / 1000, MAX_FRAME) * timeScale;
     last = now;
     // Take the one-shot presses once per frame; the jump flag is spent on the first step only.
     const actions = input.takeActions();
@@ -165,7 +168,7 @@ function runGame() {
     },
   };
 
-  announce('Gobble Run. Press Space or click to start.');
+  announce('Gobble Run 2. Press Space or tap to start.');
   requestAnimationFrame(frame);
 }
 
